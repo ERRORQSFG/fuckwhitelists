@@ -7,6 +7,7 @@ on:
 jobs:
   run-parser:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: write     # Разрешение на пуш результатов
     steps:
@@ -20,12 +21,27 @@ jobs:
           cache: 'pip'
 
       - name: Install dependencies
-        run: pip install requests urllib3
+        run: pip install -r requirements.txt
+
+      - name: Run tests
+        run: pytest tests/
 
       - name: Run Parser
         run: python parser.py
 
+      - name: Check result.txt
+        if: ${{ !failure() }}
+        id: result_check
+        run: |
+          if [ -s result.txt ]; then
+            echo "updated=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "result.txt пуст — коммит пропущен"
+            echo "updated=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Commit and push changes
+        if: ${{ !failure() && steps.result_check.outputs.updated == 'true' }}
         uses: stefanzweifel/git-auto-commit-action@v5
         with:
           commit_message: "Автоматическое обновление конфигов"

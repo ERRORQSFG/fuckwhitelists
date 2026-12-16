@@ -1,0 +1,6 @@
+xray
+xray.zip
+temp_*.json
+__pycache__/
+*.pyc
+.pytest_cache/
