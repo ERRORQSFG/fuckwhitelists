@@ -3,6 +3,8 @@ on:
   schedule:
     - cron: '0 */3 * * *' # Запуск раз в 3 часа
   workflow_dispatch:      # Кнопка для ручного запуска
+  pull_request:
+    branches: [main]      # На PR гоняем только тесты (см. if-условия ниже)
 
 jobs:
   run-parser:
@@ -27,10 +29,11 @@ jobs:
         run: pytest tests/
 
       - name: Run Parser
+        if: github.event_name != 'pull_request'
         run: python parser.py
 
       - name: Check result.txt
-        if: ${{ !failure() }}
+        if: github.event_name != 'pull_request' && !failure()
         id: result_check
         run: |
           if [ -s result.txt ]; then
@@ -41,7 +44,7 @@ jobs:
           fi
 
       - name: Commit and push changes
-        if: ${{ !failure() && steps.result_check.outputs.updated == 'true' }}
+        if: github.event_name != 'pull_request' && !failure() && steps.result_check.outputs.updated == 'true'
         uses: stefanzweifel/git-auto-commit-action@v5
         with:
           commit_message: "Автоматическое обновление конфигов"
